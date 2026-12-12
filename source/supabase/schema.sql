@@ -7,7 +7,7 @@ create policy "own profile read" on public.profiles for select to authenticated 
 create policy "admin update" on public.profiles for update to authenticated using (public.is_admin()) with check (public.is_admin());
 create or replace function public.handle_new_user() returns trigger language plpgsql security definer set search_path=public as $$ begin insert into public.profiles(id,email,full_name) values (new.id,new.email,new.raw_user_meta_data->>'full_name'); return new; end $$;
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
-create table public.posts (id bigint generated always as identity primary key, kind text not null check (kind in ('rehearsal','script','role','note')), title text not null, body text, event_date timestamptz, created_at timestamptz default now());
+create table public.posts (id bigint generated always as identity primary key, kind text not null check (kind in ('rehearsal','script','role','note','verse')), title text not null, body text, event_date timestamptz, created_at timestamptz default now());
 alter table public.posts enable row level security;
 create policy "members read" on public.posts for select to authenticated using (public.is_approved());
 create policy "admin write" on public.posts for all to authenticated using (public.is_admin()) with check (public.is_admin());
