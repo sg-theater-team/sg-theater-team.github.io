@@ -1,14 +1,15 @@
-import React,{useEffect,useState} from 'react';import {createRoot} from 'react-dom/client';
+import React,{useEffect,useRef,useState} from 'react';import {createRoot} from 'react-dom/client';
 import {createClient} from '@supabase/supabase-js';
 import logo from './logo.jpg';
 const sb=createClient(import.meta.env.VITE_SUPABASE_URL||'http://localhost',import.meta.env.VITE_SUPABASE_ANON_KEY||'anon');
-const KINDS={rehearsal:'مواعيد البروفات',script:'النصوص',role:'توزيع الأدوار',note:'إعلانات'};
+const KINDS={rehearsal:'مواعيد البروفات',script:'النصوص',role:'توزيع الأدوار',note:'إعلانات',verse:'الآيات من الكتاب المقدس'};
+const EMPTY={verse:'لسه مفيش آيات هنا.'},TPH={verse:'المرجع، مثلًا: مزمور ٢٣:١'},BPH={verse:'نص الآية'};
 const css=`*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:#1b1030;color:#f4ecff}
-.w{max-width:720px;margin:0 auto;padding:20px}h1{color:#e8c46a;margin:.2em 0;font-size:clamp(1.6rem,8vw,2.4rem);white-space:nowrap}.sub{margin:0 0 12px;color:#d9c9f2;font-size:.95rem}::placeholder{color:#c9b6e8;opacity:1}h2{color:#e8c46a;font-size:1.1rem}
+.w{position:relative;max-width:720px;margin:0 auto;padding:20px}h1{color:#e8c46a;margin:.2em 0;font-size:clamp(1.6rem,8vw,2.4rem);white-space:nowrap}.sub{margin:0 0 12px;color:#d9c9f2;font-size:.95rem}::placeholder{color:#c9b6e8;opacity:1}h2{color:#e8c46a;font-size:1.1rem}
 .c{background:#2a1a48;border:1px solid #4b2f7c;border-radius:12px;padding:14px;margin:10px 0}
 input,textarea,select{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #6b4aa3;background:#150b27;color:#fff;font:inherit}
 button{background:#e8c46a;color:#1b1030;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin:4px 0 4px 6px}
-button.g{background:transparent;color:#e8c46a;border:1px solid #e8c46a}.m{color:#ffb4b4}.s{color:#9fe3b0}`;
+button.g{background:transparent;color:#e8c46a;border:1px solid #e8c46a}.m{color:#ffb4b4}.s{color:#9fe3b0}.top{position:sticky;top:0;z-index:35;display:flex;justify-content:flex-start;margin:0 0 6px;padding:8px 0;background:#1b1030}.jump{scroll-margin-top:56px}.nav{position:relative}.navbtn{display:inline-flex;align-items:center;gap:6px;background:#2a1a48;color:#e8c46a;border:1px solid #6b4aa3;border-radius:10px;padding:8px 12px;margin:0;font-size:.95rem;font-weight:700}.navmenu{position:absolute;top:calc(100% + 6px);right:0;min-width:210px;background:#2a1a48;border:1px solid #6b4aa3;border-radius:12px;padding:6px;box-shadow:0 12px 28px rgba(0,0,0,.45);z-index:40}.navmenu button{display:block;width:100%;text-align:right;background:transparent;color:#f4ecff;border:0;margin:0;padding:11px 12px;border-radius:8px;font-weight:600}.navmenu button.on{color:#e8c46a}.navmenu button:active{background:#3a2560}`;
 function Auth(){const[mode,setMode]=useState('in');const[e,setE]=useState('');const[p,setP]=useState('');const[n,setN]=useState('');const[msg,setMsg]=useState('');
 const go=async()=>{setMsg('');if(mode==='in'){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)setMsg('تعذر الدخول: تأكد من البريد وكلمة السر');}
 else{const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{full_name:n}}});if(error)setMsg('تعذر التسجيل: '+error.message);else if(!data.session)setMsg('تم التسجيل. افتح رسالة التأكيد على بريدك، وبعدها ينتظر طلبك موافقة مينا.');}};
@@ -30,9 +31,9 @@ function Section({kind,admin}){const[rows,setRows]=useState([]);const[t,setT]=us
 const load=async()=>{const{data}=await sb.from('posts').select('*').eq('kind',kind).order('event_date',{nullsFirst:false}).order('created_at',{ascending:false});setRows(data||[]);};useEffect(()=>{load()},[kind]);
 const add=async()=>{if(!t)return;await sb.from('posts').insert({kind,title:t,body:b,event_date:d||null});setT('');setB('');setD('');load();};
 const del=async id=>{await sb.from('posts').delete().eq('id',id);load();};
-return <div><h2>{KINDS[kind]}</h2>{rows.length===0&&<p>لسه مفيش حاجة هنا.</p>}
+return <div><h2>{KINDS[kind]}</h2>{rows.length===0&&<p>{EMPTY[kind]||'لسه مفيش حاجة هنا.'}</p>}
 {rows.map(r=><div className="c" key={r.id}><b>{r.title}</b>{r.event_date&&<div dir="ltr">{new Date(r.event_date).toLocaleString('ar-EG')}</div>}<div style={{whiteSpace:'pre-wrap'}}>{r.body}</div>{admin&&<button type="button" className="g" onClick={()=>del(r.id)}>حذف</button>}</div>)}
-{admin&&<div className="c"><input placeholder="العنوان" value={t} onChange={x=>setT(x.target.value)}/>{kind==='rehearsal'&&<input type="datetime-local" dir="ltr" value={d} onChange={x=>setD(x.target.value)}/>}<textarea rows="3" placeholder="التفاصيل" value={b} onChange={x=>setB(x.target.value)}/><button type="button" onClick={add}>إضافة</button></div>}</div>;}
+{admin&&<div className="c"><input placeholder={TPH[kind]||"العنوان"} value={t} onChange={x=>setT(x.target.value)}/>{kind==='rehearsal'&&<input type="datetime-local" dir="ltr" value={d} onChange={x=>setD(x.target.value)}/>}<textarea rows={kind==='verse'?4:3} placeholder={BPH[kind]||"التفاصيل"} value={b} onChange={x=>setB(x.target.value)}/><button type="button" onClick={add}>إضافة</button></div>}</div>;}
 function Pic({name}){const[u,setU]=useState('');useEffect(()=>{let o='';sb.storage.from('team-media').download(name).then(({data})=>{if(data){o=URL.createObjectURL(data);setU(o);}});return()=>{if(o)URL.revokeObjectURL(o)};},[name]);return u?<img src={u} alt="" style={{width:'100%',borderRadius:8}}/>:<p>جاري التحميل…</p>;}
 function Vid({name}){const[u,setU]=useState('');const[e,setE]=useState('');const play=async()=>{setE('');const{data,error}=await sb.storage.from('team-media').createSignedUrl(name,300);if(error)setE('تعذر تشغيل الفيديو');else setU(data.signedUrl);};
 return u?<video src={u} controls autoPlay playsInline style={{width:'100%',borderRadius:8}}/>:<div><button type="button" onClick={play}>تشغيل الفيديو</button>{e&&<p className="m">{e}</p>}</div>;}
@@ -64,16 +65,22 @@ return <div><h2>{album.name}</h2>{items.length===0&&<p>لسه مفيش حاجة 
 {admin&&<button type="button" className="g" onClick={()=>del(x.name)}>حذف</button>}</div>)}
 {admin&&album.id!==''&&<div className="c"><p>رفع صورة أو فيديو في الألبوم (الفيديو لحد ٥٠ ميجا، والصور بتتصغّر تلقائي).</p><input type="file" accept="image/*,video/*" onChange={up} disabled={busy}/>{busy&&<p>جاري الرفع…</p>}{msg&&<p className={msg.startsWith('تم')?'s':'m'}>{msg}</p>}</div>}
 {admin&&album.id!==''&&<button type="button" className="g" onClick={delA}>حذف الألبوم</button>}</div>;}
+function Nav({items}){const[open,setOpen]=useState(false);const box=useRef(null);useEffect(()=>{if(!open)return;const off=e=>{if(box.current&&!box.current.contains(e.target))setOpen(false)};const key=e=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('pointerdown',off);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',off);document.removeEventListener('keydown',key)};},[open]);if(!items.length)return null;return <div className="nav" ref={box}><button type="button" className="navbtn" aria-label="الأقسام" aria-expanded={open} aria-haspopup="menu" onClick={()=>setOpen(o=>!o)}><span aria-hidden="true">☰</span> الأقسام</button>
+{open&&<div className="navmenu" role="menu">{items.map(i=><button key={i.key} type="button" role="menuitem" className={i.on?'on':''} onClick={()=>{setOpen(false);i.go();}}>{i.label}</button>)}</div>}</div>;}
 function App(){const[s,setS]=useState(null);const[prof,setProf]=useState(null);const[tab,setTab]=useState('rehearsal');
 useEffect(()=>{sb.auth.getSession().then(({data})=>setS(data.session));const{data}=sb.auth.onAuthStateChange((_e,x)=>setS(x));return()=>data.subscription.unsubscribe();},[]);
 useEffect(()=>{if(!s){setProf(null);return;}sb.from('profiles').select('*').eq('id',s.user.id).single().then(({data})=>setProf(data));},[s]);
-return <div className="w"><style>{css}</style><img src={logo} alt="شعار فريق سان چورج" style={{display:'block',margin:'0 auto 8px',width:'min(240px,60vw)',height:'auto',borderRadius:12}}/><h1>فريق سان چورج</h1><p className="sub">كواليس الفريق · للأعضاء المعتمدين فقط</p>
-{!s&&<Auth/>}
+const authRef=useRef(null),adminRef=useRef(null),tabsRef=useRef(null);
+const jump=r=>{const el=r.current;if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});};
+const ok=!!(s&&prof&&prof.status==='approved');
+const items=ok?[...Object.keys(KINDS).map(k=>({key:k,label:KINDS[k],on:tab===k,go:()=>{setTab(k);jump(tabsRef);}})),{key:'media',label:'صور وفيديو',on:tab==='media',go:()=>{setTab('media');jump(tabsRef);}}].concat(prof.is_admin?[{key:'admin',label:'الأعضاء والطلبات',on:false,go:()=>jump(adminRef)}]:[]):(s?[]:[{key:'login',label:'دخول الأعضاء',on:false,go:()=>jump(authRef)}]);
+return <div className="w"><style>{css}</style><div className="top"><Nav items={items}/></div><img src={logo} alt="شعار فريق سان چورج" style={{display:'block',margin:'0 auto 8px',width:'min(240px,60vw)',height:'auto',borderRadius:12}}/><h1>فريق سان چورج</h1><p className="sub">كواليس الفريق · للأعضاء المعتمدين فقط</p>
+{!s&&<div className="jump" ref={authRef}><Auth/></div>}
 {s&&!prof&&<p>جاري التحميل…</p>}
 {s&&prof&&prof.status==='pending'&&<div className="c">طلبك وصل وبانتظار موافقة مينا.</div>}
 {s&&prof&&prof.status==='rejected'&&<div className="c">لم تتم الموافقة على هذا الحساب.</div>}
-{s&&prof&&prof.status==='approved'&&<>{prof.is_admin&&<Admin/>}
-<div>{Object.keys(KINDS).map(k=><button key={k} type="button" className={tab===k?'':'g'} onClick={()=>setTab(k)}>{KINDS[k]}</button>)}<button type="button" className={tab==='media'?'':'g'} onClick={()=>setTab('media')}>صور وفيديو</button></div>
+{s&&prof&&prof.status==='approved'&&<><div className="jump" ref={adminRef}>{prof.is_admin&&<Admin/>}</div>
+<div className="jump" ref={tabsRef}>{Object.keys(KINDS).map(k=><button key={k} type="button" className={tab===k?'':'g'} onClick={()=>setTab(k)}>{KINDS[k]}</button>)}<button type="button" className={tab==='media'?'':'g'} onClick={()=>setTab('media')}>صور وفيديو</button></div>
 {tab==='media'?<Media admin={prof.is_admin} key="media"/>:<Section kind={tab} admin={prof.is_admin} key={tab}/>}</>}
 {s&&<button type="button" className="g" onClick={()=>sb.auth.signOut()}>خروج</button>}</div>;}
 createRoot(document.getElementById('root')).render(<App/>);
