@@ -69,16 +69,16 @@ function Nav({items}){const[open,setOpen]=useState(false);const box=useRef(null)
 {open&&<div className="navmenu" role="menu">{items.map(i=><button key={i.key} type="button" role="menuitem" className={i.on?'on':''} onClick={()=>{setOpen(false);i.go();}}>{i.label}</button>)}</div>}</div>;}
 
 const norm=s=>String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0627]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\s+/g,' ').trim().toLowerCase();
-function Quiz({admin,uid}){const[qs,setQs]=useState([]);const[at,setAt]=useState([]);const[board,setBoard]=useState([]);const[msg,setMsg]=useState('');const[val,setVal]=useState('');const[busy,setBusy]=useState(false);const[p,setP]=useState('');const[op,setOp]=useState(['','','','']);const[ans,setAns]=useState('');const[pts,setPts]=useState('1');
+function Quiz({admin,uid}){const[qs,setQs]=useState([]);const[at,setAt]=useState([]);const[board,setBoard]=useState([]);const[msg,setMsg]=useState('');const[val,setVal]=useState('');const[busy,setBusy]=useState(false);const[pin,setPin]=useState(null);const[p,setP]=useState('');const[op,setOp]=useState(['','','','']);const[ans,setAns]=useState('');const[pts,setPts]=useState('1');
 const load=async()=>{const{data:q}=await sb.from('quiz_questions').select('*').order('id');setQs(q||[]);const{data:a}=await sb.from('quiz_attempts').select('*');setAt((a||[]).filter(x=>x.user_id===uid));const{data:b}=await sb.rpc('quiz_leaderboard');setBoard(b||[]);};
 useEffect(()=>{load()},[]);
 const mine=id=>at.find(x=>x.question_id===id);
-const cur=qs.find(q=>{const m=mine(q.id);return !m||(!m.correct&&m.tries<2);});
+const nextQ=qs.find(q=>{const m=mine(q.id);return !m||(!m.correct&&m.tries<2);});const cur=pin?qs.find(q=>q.id===pin)||nextQ:nextQ;
 const m=cur?mine(cur.id):null;const tries=m?m.tries:0;
 const submit=async choice=>{if(!cur||busy)return;setBusy(true);setMsg('');const ok=norm(choice)===norm(cur.answer);const nt=tries+1;
 const{error}=await sb.from('quiz_attempts').upsert({question_id:cur.id,user_id:uid,tries:nt,correct:ok,points:ok?cur.points:0,updated_at:new Date().toISOString()},{onConflict:'question_id,user_id'});setBusy(false);
 if(error){setMsg('تعذر الحفظ: '+error.message);return;}
-setMsg(ok?'صح ✅ +'+cur.points+' نقطة':(nt<2?'غلط ❌ جرّب مرة كمان.':'غلط ❌ خلصت المحاولتين. الإجابة الصحيحة: '+cur.answer));
+setMsg(ok?'صح ✅ +'+cur.points+' نقطة':(nt<2?'غلط ❌ جرّب مرة كمان.':'غلط ❌ خلصت المحاولتين. الإجابة الصحيحة: '+cur.answer));setPin(cur.id);
 setVal('');load();};
 const addQ=async()=>{if(!p.trim()||!ans.trim())return;const opts=op.map(x=>x.trim()).filter(Boolean);const{error}=await sb.from('quiz_questions').insert({prompt:p.trim(),options:opts.length>=2?opts:null,answer:ans.trim(),points:Math.max(1,parseInt(pts,10)||1)});if(error)setMsg('تعذر إضافة السؤال: '+error.message);else{setP('');setOp(['','','','']);setAns('');setPts('1');setMsg('');load();}};
 const delQ=async id=>{await sb.from('quiz_questions').delete().eq('id',id);load();};
@@ -91,7 +91,7 @@ return <div><h2>مسابقة الآيات من الكتاب المقدس</h2>
 :<div><input placeholder="اكتب الإجابة" value={val} onChange={x=>setVal(x.target.value)}/><button type="button" disabled={busy} onClick={()=>submit(val)}>تأكيد</button></div>}
 {tries>0&&!msg&&<p className="m">دي محاولتك التانية، خد وقتك.</p>}
 {msg&&<p className={msg.startsWith('صح')?'s':'m'}>{msg}</p>}
-{msg&&(msg.startsWith('صح')||msg.includes('خلصت المحاولتين'))&&<button type="button" className="g" onClick={()=>setMsg('')}>السؤال التالي</button>}
+{msg&&(msg.startsWith('صح')||msg.includes('خلصت المحاولتين'))&&<button type="button" className="g" onClick={()=>{setMsg('');setPin(null);}}>السؤال التالي</button>}
 </div>}
 <p className="sub">نقطك: <b>{total}</b> من {qs.reduce((n,q)=>n+(q.points||0),0)}</p>
 <h2>لوحة المتصدرين</h2>
