@@ -9,7 +9,7 @@ const css=`*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI
 .c{background:#2a1a48;border:1px solid #4b2f7c;border-radius:12px;padding:14px;margin:10px 0}
 input,textarea,select{width:100%;padding:10px;margin:6px 0;border-radius:8px;border:1px solid #6b4aa3;background:#150b27;color:#fff;font:inherit}
 button{background:#e8c46a;color:#1b1030;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;margin:4px 0 4px 6px}
-button.g{background:transparent;color:#e8c46a;border:1px solid #e8c46a}.m{color:#ffb4b4}.s{color:#9fe3b0}.top{position:sticky;top:0;z-index:35;display:flex;justify-content:flex-start;margin:0 0 6px;padding:8px 0;background:#1b1030}.jump{scroll-margin-top:56px}.nav{position:relative}.navbtn{display:inline-flex;align-items:center;gap:6px;background:#2a1a48;color:#e8c46a;border:1px solid #6b4aa3;border-radius:10px;padding:8px 12px;margin:0;font-size:.95rem;font-weight:700}.navmenu{position:absolute;top:calc(100% + 6px);right:0;min-width:210px;background:#2a1a48;border:1px solid #6b4aa3;border-radius:12px;padding:6px;box-shadow:0 12px 28px rgba(0,0,0,.45);z-index:40}.navmenu button{display:block;width:100%;text-align:right;background:transparent;color:#f4ecff;border:0;margin:0;padding:11px 12px;border-radius:8px;font-weight:600}.navmenu button.on{color:#e8c46a}.navmenu button:active{background:#3a2560}`;
+button.g{background:transparent;color:#e8c46a;border:1px solid #e8c46a}.m{color:#ffb4b4}.s{color:#9fe3b0}.top{position:sticky;top:0;z-index:35;display:flex;justify-content:flex-start;margin:0 0 6px;padding:8px 0;background:#1b1030}.jump{scroll-margin-top:56px}.nav{position:relative}.navbtn{display:inline-flex;align-items:center;gap:6px;background:#2a1a48;color:#e8c46a;border:1px solid #6b4aa3;border-radius:10px;padding:8px 12px;margin:0;font-size:.95rem;font-weight:700}.navmenu{position:absolute;top:calc(100% + 6px);right:0;min-width:210px;background:#2a1a48;border:1px solid #6b4aa3;border-radius:12px;padding:6px;box-shadow:0 12px 28px rgba(0,0,0,.45);z-index:40}.navmenu button{display:block;width:100%;text-align:right;background:transparent;color:#f4ecff;border:0;margin:0;padding:11px 12px;border-radius:8px;font-weight:600}.navmenu button.on{color:#e8c46a}.navmenu button:active{background:#3a2560}.verse{margin:4px auto 2px;max-width:560px;padding:0 6px;color:#f4ecff;font-size:.95rem;line-height:1.7;text-align:center}.vref{margin:0 0 10px;color:#e8c46a;font-size:.85rem;text-align:center}.st{display:flex;gap:8px;margin:4px 0 10px}.st button{flex:1;margin:0}.lb{margin:6px 0;padding:8px 10px;border-radius:8px;background:#150b27;border:1px solid #4b2f7c}.lb b{color:#e8c46a}.opt{display:block;width:100%;text-align:right;background:#150b27;color:#f4ecff;border:1px solid #6b4aa3;margin:6px 0}.opt.ok{border-color:#9fe3b0}.opt.no{border-color:#ffb4b4}`;
 function Auth(){const[mode,setMode]=useState('in');const[e,setE]=useState('');const[p,setP]=useState('');const[n,setN]=useState('');const[msg,setMsg]=useState('');
 const go=async()=>{setMsg('');if(mode==='in'){const{error}=await sb.auth.signInWithPassword({email:e,password:p});if(error)setMsg('تعذر الدخول: تأكد من البريد وكلمة السر');}
 else{const{data,error}=await sb.auth.signUp({email:e,password:p,options:{data:{full_name:n}}});if(error)setMsg('تعذر التسجيل: '+error.message);else if(!data.session)setMsg('تم التسجيل. افتح رسالة التأكيد على بريدك، وبعدها ينتظر طلبك موافقة مينا.');}};
@@ -67,6 +67,45 @@ return <div><h2>{album.name}</h2>{items.length===0&&<p>لسه مفيش حاجة 
 {admin&&album.id!==''&&<button type="button" className="g" onClick={delA}>حذف الألبوم</button>}</div>;}
 function Nav({items}){const[open,setOpen]=useState(false);const box=useRef(null);useEffect(()=>{if(!open)return;const off=e=>{if(box.current&&!box.current.contains(e.target))setOpen(false)};const key=e=>{if(e.key==='Escape')setOpen(false)};document.addEventListener('pointerdown',off);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',off);document.removeEventListener('keydown',key)};},[open]);if(!items.length)return null;return <div className="nav" ref={box}><button type="button" className="navbtn" aria-label="الأقسام" aria-expanded={open} aria-haspopup="menu" onClick={()=>setOpen(o=>!o)}><span aria-hidden="true">☰</span> الأقسام</button>
 {open&&<div className="navmenu" role="menu">{items.map(i=><button key={i.key} type="button" role="menuitem" className={i.on?'on':''} onClick={()=>{setOpen(false);i.go();}}>{i.label}</button>)}</div>}</div>;}
+
+const norm=s=>String(s||'').replace(/[\u064B-\u0652\u0670\u0640]/g,'').replace(/[\u0623\u0625\u0622\u0627]/g,'\u0627').replace(/\u0649/g,'\u064A').replace(/\u0629/g,'\u0647').replace(/\s+/g,' ').trim().toLowerCase();
+function Quiz({admin,uid}){const[qs,setQs]=useState([]);const[at,setAt]=useState([]);const[board,setBoard]=useState([]);const[msg,setMsg]=useState('');const[val,setVal]=useState('');const[busy,setBusy]=useState(false);const[p,setP]=useState('');const[op,setOp]=useState(['','','','']);const[ans,setAns]=useState('');const[pts,setPts]=useState('1');
+const load=async()=>{const{data:q}=await sb.from('quiz_questions').select('*').order('id');setQs(q||[]);const{data:a}=await sb.from('quiz_attempts').select('*');setAt((a||[]).filter(x=>x.user_id===uid));const{data:b}=await sb.rpc('quiz_leaderboard');setBoard(b||[]);};
+useEffect(()=>{load()},[]);
+const mine=id=>at.find(x=>x.question_id===id);
+const cur=qs.find(q=>{const m=mine(q.id);return !m||(!m.correct&&m.tries<2);});
+const m=cur?mine(cur.id):null;const tries=m?m.tries:0;
+const submit=async choice=>{if(!cur||busy)return;setBusy(true);setMsg('');const ok=norm(choice)===norm(cur.answer);const nt=tries+1;
+const{error}=await sb.from('quiz_attempts').upsert({question_id:cur.id,user_id:uid,tries:nt,correct:ok,points:ok?cur.points:0,updated_at:new Date().toISOString()},{onConflict:'question_id,user_id'});setBusy(false);
+if(error){setMsg('تعذر الحفظ: '+error.message);return;}
+setMsg(ok?'صح ✅ +'+cur.points+' نقطة':(nt<2?'غلط ❌ جرّب مرة كمان.':'غلط ❌ خلصت المحاولتين. الإجابة الصحيحة: '+cur.answer));
+setVal('');load();};
+const addQ=async()=>{if(!p.trim()||!ans.trim())return;const opts=op.map(x=>x.trim()).filter(Boolean);const{error}=await sb.from('quiz_questions').insert({prompt:p.trim(),options:opts.length>=2?opts:null,answer:ans.trim(),points:Math.max(1,parseInt(pts,10)||1)});if(error)setMsg('تعذر إضافة السؤال: '+error.message);else{setP('');setOp(['','','','']);setAns('');setPts('1');setMsg('');load();}};
+const delQ=async id=>{await sb.from('quiz_questions').delete().eq('id',id);load();};
+const total=at.filter(x=>x.correct).reduce((n,x)=>n+(x.points||0),0);
+return <div><h2>مسابقة الآيات من الكتاب المقدس</h2>
+<p className="sub">سؤال واحد في المرة. محاولتين للسؤال، والإجابة الصحيحة بنقطة.</p>
+{!cur&&<div className="c">خلصت كل الأسئلة المتاحة دلوقتي. استنى مينا يضيف أسئلة جديدة.</div>}
+{cur&&<div className="c qcard"><b>{cur.prompt}</b>
+{Array.isArray(cur.options)&&cur.options.length>=2?<div style={{marginTop:8}}>{cur.options.map(o=><button key={o} type="button" className="opt" disabled={busy} onClick={()=>submit(o)}>{o}</button>)}</div>
+:<div><input placeholder="اكتب الإجابة" value={val} onChange={x=>setVal(x.target.value)}/><button type="button" disabled={busy} onClick={()=>submit(val)}>تأكيد</button></div>}
+{tries>0&&!msg&&<p className="m">دي محاولتك التانية، خد وقتك.</p>}
+{msg&&<p className={msg.startsWith('صح')?'s':'m'}>{msg}</p>}
+{msg&&(msg.startsWith('صح')||msg.includes('خلصت المحاولتين'))&&<button type="button" className="g" onClick={()=>setMsg('')}>السؤال التالي</button>}
+</div>}
+<p className="sub">نقطك: <b>{total}</b> من {qs.reduce((n,q)=>n+(q.points||0),0)}</p>
+<h2>لوحة المتصدرين</h2>
+{board.length===0&&<p>لسه محدش جاوب صح.</p>}
+{board.map((r,i)=><div className="lb" key={r.full_name+i}><b>{i+1}. {r.full_name}</b> — {r.points} نقطة</div>)}
+{admin&&<div className="c"><h2>إضافة سؤال (للأدمن)</h2><input placeholder="نص السؤال" value={p} onChange={x=>setP(x.target.value)}/>
+{[0,1,2,3].map(i=><input key={i} placeholder={'اختيار '+(i+1)+' (اختياري: اختيارين أو أكثر يخلّي السؤال اختيار من متعدد)'} value={op[i]} onChange={x=>setOp(op.map((v,j)=>j===i?x.target.value:v))}/>)}
+<input placeholder="الإجابة الصحيحة" value={ans} onChange={x=>setAns(x.target.value)}/>
+<input placeholder="النقط" dir="ltr" value={pts} onChange={x=>setPts(x.target.value)}/>
+<button type="button" onClick={addQ}>إضافة سؤال</button>
+{qs.map(q=><div key={q.id} style={{margin:'8px 0'}}><b>{q.prompt}</b><div className="sub">الإجابة: {q.answer} · {q.points} نقطة</div><button type="button" className="g" onClick={()=>delQ(q.id)}>حذف السؤال</button></div>)}
+</div>}</div>;}
+function Verses({admin,uid}){const[v,setV]=useState('v');return <div><div className="st"><button type="button" className={v==='v'?'':'g'} onClick={()=>setV('v')}>الآيات</button><button type="button" className={v==='q'?'':'g'} onClick={()=>setV('q')}>المسابقة</button></div>
+{v==='v'?<Section kind="verse" admin={admin}/>:<Quiz admin={admin} uid={uid}/>}</div>;}
 function App(){const[s,setS]=useState(null);const[prof,setProf]=useState(null);const[tab,setTab]=useState('rehearsal');
 useEffect(()=>{sb.auth.getSession().then(({data})=>setS(data.session));const{data}=sb.auth.onAuthStateChange((_e,x)=>setS(x));return()=>data.subscription.unsubscribe();},[]);
 useEffect(()=>{if(!s){setProf(null);return;}sb.from('profiles').select('*').eq('id',s.user.id).single().then(({data})=>setProf(data));},[s]);
@@ -74,13 +113,13 @@ const authRef=useRef(null),adminRef=useRef(null),tabsRef=useRef(null);
 const jump=r=>{const el=r.current;if(el&&el.scrollIntoView)el.scrollIntoView({behavior:'smooth',block:'start'});};
 const ok=!!(s&&prof&&prof.status==='approved');
 const items=ok?[...Object.keys(KINDS).map(k=>({key:k,label:KINDS[k],on:tab===k,go:()=>{setTab(k);jump(tabsRef);}})),{key:'media',label:'صور وفيديو',on:tab==='media',go:()=>{setTab('media');jump(tabsRef);}}].concat(prof.is_admin?[{key:'admin',label:'الأعضاء والطلبات',on:false,go:()=>jump(adminRef)}]:[]):(s?[]:[{key:'login',label:'دخول الأعضاء',on:false,go:()=>jump(authRef)}]);
-return <div className="w"><style>{css}</style><div className="top"><Nav items={items}/></div><img src={logo} alt="شعار فريق سان چورج" style={{display:'block',margin:'0 auto 8px',width:'min(240px,60vw)',height:'auto',borderRadius:12}}/><h1>فريق سان چورج</h1><p className="sub">كواليس الفريق · للأعضاء المعتمدين فقط</p>
+return <div className="w"><style>{css}</style><div className="top"><Nav items={items}/></div><img src={logo} alt="شعار فريق سان چورج" style={{display:'block',margin:'0 auto 8px',width:'min(240px,60vw)',height:'auto',borderRadius:12}}/><p className="verse">لا تُهْمِلِ الْمَوْهِبَةَ الَّتِي فِيكَ، الْمُعْطَاةَ لَكَ بِالنُّبُوَّةِ مَعَ وَضْعِ أَيْدِي الْمَشْيَخَةِ</p><p className="vref">١ تي ٤:١٤</p><h1>فريق سان چورج</h1><p className="sub">كواليس الفريق · للأعضاء المعتمدين فقط</p>
 {!s&&<div className="jump" ref={authRef}><Auth/></div>}
 {s&&!prof&&<p>جاري التحميل…</p>}
 {s&&prof&&prof.status==='pending'&&<div className="c">طلبك وصل وبانتظار موافقة مينا.</div>}
 {s&&prof&&prof.status==='rejected'&&<div className="c">لم تتم الموافقة على هذا الحساب.</div>}
 {s&&prof&&prof.status==='approved'&&<><div className="jump" ref={adminRef}>{prof.is_admin&&<Admin/>}</div>
 <div className="jump" ref={tabsRef}>{Object.keys(KINDS).map(k=><button key={k} type="button" className={tab===k?'':'g'} onClick={()=>setTab(k)}>{KINDS[k]}</button>)}<button type="button" className={tab==='media'?'':'g'} onClick={()=>setTab('media')}>صور وفيديو</button></div>
-{tab==='media'?<Media admin={prof.is_admin} key="media"/>:<Section kind={tab} admin={prof.is_admin} key={tab}/>}</>}
+{tab==='media'?<Media admin={prof.is_admin} key="media"/>:tab==='verse'?<Verses admin={prof.is_admin} uid={prof.id} key="verse"/>:<Section kind={tab} admin={prof.is_admin} key={tab}/>}</>}
 {s&&<button type="button" className="g" onClick={()=>sb.auth.signOut()}>خروج</button>}</div>;}
 createRoot(document.getElementById('root')).render(<App/>);
