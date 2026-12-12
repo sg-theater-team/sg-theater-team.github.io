@@ -78,7 +78,7 @@ const m=cur?mine(cur.id):null;const tries=m?m.tries:0;
 const submit=async choice=>{if(!cur||busy)return;setBusy(true);setMsg('');const ok=norm(choice)===norm(cur.answer);const nt=tries+1;
 const{error}=await sb.from('quiz_attempts').upsert({question_id:cur.id,user_id:uid,tries:nt,correct:ok,points:ok?cur.points:0,updated_at:new Date().toISOString()},{onConflict:'question_id,user_id'});setBusy(false);
 if(error){setMsg('تعذر الحفظ: '+error.message);return;}
-setMsg(ok?'صح ✅ +'+cur.points+' نقطة':(nt<2?'غلط ❌ جرّب مرة كمان.':'غلط ❌ خلصت المحاولتين. الإجابة الصحيحة: '+cur.answer));setPin(cur.id);
+setMsg(ok?'صح ✓ +'+cur.points+' نقطة':(nt<2?'غلط ✗ جرّب مرة كمان.':'غلط ✗ خلصت المحاولتين. الإجابة الصحيحة: '+cur.answer));setPin(cur.id);
 setVal('');load();};
 const addQ=async()=>{if(!p.trim()||!ans.trim())return;const opts=op.map(x=>x.trim()).filter(Boolean);const{error}=await sb.from('quiz_questions').insert({prompt:p.trim(),options:opts.length>=2?opts:null,answer:ans.trim(),points:Math.max(1,parseInt(pts,10)||1)});if(error)setMsg('تعذر إضافة السؤال: '+error.message);else{setP('');setOp(['','','','']);setAns('');setPts('1');setMsg('');load();}};
 const delQ=async id=>{await sb.from('quiz_questions').delete().eq('id',id);load();};
